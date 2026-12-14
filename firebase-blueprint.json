@@ -1,0 +1,589 @@
+{
+  "entities": {
+    "vehicles": {
+      "title": "Vehicles",
+      "description": "Commercial heavy fleet vehicles, tractors and trailers",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "plate": { "type": "string" },
+        "model": { "type": "string" },
+        "type": { "type": "string" },
+        "year": { "type": "number" },
+        "currentOdometerKm": { "type": "number" },
+        "status": { "type": "string" },
+        "fuelType": { "type": "string" },
+        "tankCapacityLiters": { "type": "number" },
+        "currentFuelLiters": { "type": "number" },
+        "fuelLevelPercent": { "type": "number" },
+        "inspectionDueDate": { "type": "string" },
+        "insuranceDueDate": { "type": "string" }
+      },
+      "required": ["id", "plate", "model", "status"]
+    },
+    "drivers": {
+      "title": "Drivers",
+      "description": "Fleet heavy vehicle drivers and compliance records",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "licenseNumber": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "name", "licenseNumber", "status"]
+    },
+    "orders": {
+      "title": "Transport Orders",
+      "description": "Logistics dispatch and transport orders",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "trackingCode": { "type": "string" },
+        "clientName": { "type": "string" },
+        "originCity": { "type": "string" },
+        "destinationCity": { "type": "string" },
+        "status": { "type": "string" },
+        "totalAmount": { "type": "number" }
+      },
+      "required": ["id", "clientName", "status"]
+    },
+    "invoices": {
+      "title": "Invoices",
+      "description": "Commercial ERP invoices and proformas",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "customerNif": { "type": "string" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "invoiceNumber", "totalAmount", "status"]
+    },
+    "agtInvoices": {
+      "title": "AGT Electronic Certified Invoices",
+      "description": "Angola AGT certified electronic invoices with RSA hash and QR codes",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "documentNumber": { "type": "string" },
+        "documentType": { "type": "string" },
+        "hash": { "type": "string" },
+        "agtValidationCode": { "type": "string" },
+        "submissionStatus": { "type": "string" },
+        "netTotal": { "type": "number" }
+      },
+      "required": ["id", "documentNumber", "documentType", "hash", "submissionStatus"]
+    },
+    "maintenance": {
+      "title": "Maintenance Orders",
+      "description": "CMMS workshop work orders and preventive repairs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "vehicleId": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string" },
+        "estimatedCost": { "type": "number" }
+      },
+      "required": ["id", "vehicleId", "status"]
+    },
+    "fuelRecords": {
+      "title": "Fuel Records",
+      "description": "Diesel supply and telematic reconciliation logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "vehicleId": { "type": "string" },
+        "liters": { "type": "number" },
+        "costPerLiter": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "date": { "type": "string" }
+      },
+      "required": ["id", "vehicleId", "liters", "totalCost"]
+    },
+    "tires": {
+      "title": "Tire Records",
+      "description": "Tire lifecycle, pressure, tread depth, and axle positioning",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "vehicleId": { "type": "string" },
+        "position": { "type": "string" },
+        "brand": { "type": "string" },
+        "treadDepthMm": { "type": "number" },
+        "pressurePsi": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "vehicleId", "position", "status"]
+    },
+    "checklists": {
+      "title": "Pre-Trip Checklists",
+      "description": "Driver pre-trip safety inspection records and sign-offs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "vehicleId": { "type": "string" },
+        "driverId": { "type": "string" },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "vehicleId", "driverId", "approved"]
+    },
+    "attendance": {
+      "title": "Driver Attendance",
+      "description": "Driver daily presence, driving hours, and shifts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "driverId": { "type": "string" },
+        "driverName": { "type": "string" },
+        "date": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "driverId", "date", "status"]
+    },
+    "payrolls": {
+      "title": "Driver Payrolls",
+      "description": "Driver monthly payroll records conforming to Angolan LGT and IRT",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "driverId": { "type": "string" },
+        "month": { "type": "string" },
+        "grossTotalEur": { "type": "number" },
+        "netTotalEur": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "driverId", "month", "status"]
+    },
+    "incidents": {
+      "title": "Incidents",
+      "description": "Telemetry alerts and governance dispatch tickets",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "vehicleId": { "type": "string" },
+        "type": { "type": "string" },
+        "severity": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "type", "severity", "status"]
+    },
+    "clients": {
+      "title": "Corporate Clients",
+      "description": "B2B transport customers, credit limits, and Angolan tax IDs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "taxId": { "type": "string" },
+        "province": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "code", "name", "taxId", "status"]
+    },
+    "employees": {
+      "title": "Employees & System Users",
+      "description": "Company personnel, roles, permissions, PINs, and contracts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "employeeNumber": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "department": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "employeeNumber", "name", "role", "status"]
+    },
+    "vacations": {
+      "title": "Vacation Records",
+      "description": "Legal employee vacation schedules and allowances under Angolan Law 12/23",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "guideNumber": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "employeeId", "status"]
+    },
+    "medicalRecords": {
+      "title": "Occupational Medical Records",
+      "description": "Employee occupational health and safety (HST) exam certifications",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "examType": { "type": "string" },
+        "fitnessStatus": { "type": "string" },
+        "examDate": { "type": "string" },
+        "expiryDate": { "type": "string" }
+      },
+      "required": ["id", "employeeId", "fitnessStatus", "examDate"]
+    },
+    "disciplinaryActions": {
+      "title": "Disciplinary Actions",
+      "description": "Disciplinary dossiers, notices of violation, and sanctions under Law 12/23",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "measureType": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "employeeId", "measureType", "status"]
+    },
+    "cashAdvances": {
+      "title": "Trip Cash Advances",
+      "description": "Driver route expense funds, disbursements, and road accountability",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "orderId": { "type": "string" },
+        "driverName": { "type": "string" },
+        "allocatedAmountAoa": { "type": "number" },
+        "totalSpentAoa": { "type": "number" },
+        "balanceAoa": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "orderId", "status"]
+    },
+    "transportDocuments": {
+      "title": "Transport Documents & PODs",
+      "description": "Certified transport guides, CMR manifests, electronic PODs, and stamps",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "orderId": { "type": "string" },
+        "type": { "type": "string" },
+        "docNumber": { "type": "string" },
+        "issuedAt": { "type": "string" }
+      },
+      "required": ["id", "orderId", "type", "docNumber"]
+    },
+    "messages": {
+      "title": "Internal Messages",
+      "description": "Internal communication messages between users and modules",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "senderId", "senderName", "content", "createdAt"]
+    },
+    "directorRules": {
+      "title": "Director Operational Directives & Routines",
+      "description": "Rules and scheduled triggers defined by the Executive Director for autonomous AI intervention",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "promptRule": { "type": "string" },
+        "triggerType": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "autoExecute": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "title", "promptRule", "isActive", "createdAt"]
+    },
+    "directorAiActions": {
+      "title": "AI Action & Audit Log",
+      "description": "Logged database mutations and interventions performed by the Director AI Agent",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "actionType": { "type": "string" },
+        "targetEntity": { "type": "string" },
+        "summary": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "timestamp", "actionType", "summary", "status"]
+    },
+    "routesPricing": {
+      "title": "Client Contractual Routes & Freight Table",
+      "description": "Pre-registered client routes with agreed tariffs, driver bonus, and 2nd 20ft container rules",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "routeCode": { "type": "string" },
+        "clientTaxId": { "type": "string" },
+        "originCity": { "type": "string" },
+        "destinationCity": { "type": "string" },
+        "defaultFreightAoa": { "type": "number" }
+      },
+      "required": ["id", "routeCode", "originCity", "destinationCity"]
+    },
+    "subcontractors": {
+      "title": "Subcontractor Transport Partners",
+      "description": "External third-party hauliers and banking coordinates",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "taxId": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "code", "name", "taxId"]
+    },
+    "subcontractorPayables": {
+      "title": "Back-to-Back Subcontractor Payables",
+      "description": "Subcontractor payment obligations unlocked only upon client invoice settlement",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "referenceCode": { "type": "string" },
+        "subcontractorId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "netPayableAoa": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "referenceCode", "subcontractorId", "status"]
+    },
+    "clientPaymentPlans": {
+      "title": "Client Debt Payment Plans",
+      "description": "Installment recovery schedules for overdue client receivables",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientId": { "type": "string" },
+        "totalDebtAoa": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "clientId", "totalDebtAoa", "status"]
+    },
+    "supplierPayables": {
+      "title": "Supplier Accounts Payable",
+      "description": "Vendor invoices from WMS and Workshop supporting partial payments",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "payableNumber": { "type": "string" },
+        "supplierName": { "type": "string" },
+        "totalAmountAoa": { "type": "number" },
+        "remainingAmountAoa": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "payableNumber", "supplierName", "status"]
+    },
+    "circulationExpenses": {
+      "title": "Road Circulation Expenses",
+      "description": "Unified road circulation expenses (fuel, tolls, breakdowns, fines, meals) with OCR support",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "expenseNumber": { "type": "string" },
+        "date": { "type": "string" },
+        "category": { "type": "string" },
+        "vehicleId": { "type": "string" },
+        "vehiclePlate": { "type": "string" },
+        "amountAoa": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "expenseNumber", "category", "vehicleId", "amountAoa", "status"]
+    },
+    "wmsStore": {
+      "title": "WMS & Procurement Cloud Store Slices",
+      "description": "Partitioned WMS state slices (foundation, inbound, outbound, procurement) persisted in Cloud Firestore",
+      "type": "object",
+      "properties": {
+        "slice": { "type": "string", "enum": ["foundation", "inbound", "outbound", "procurement"] },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "payload": { "type": "object" }
+      },
+      "required": ["slice", "version", "updatedAt", "updatedByUid", "payload"]
+    },
+    "system_config": {
+      "title": "System Configuration Documents",
+      "description": "Dynamic pricing matrix and operational governance parameters",
+      "type": "object",
+      "properties": {
+        "lastUpdated": { "type": "string" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["lastUpdated"]
+    },
+    "system_tables_catalog": {
+      "title": "Correlated Data Catalog",
+      "description": "Metadata registry for dynamic ERP cross-module tables",
+      "type": "object",
+      "properties": {
+        "table_name": { "type": "string" },
+        "origin_module": { "type": "string" }
+      },
+      "required": ["table_name"]
+    },
+    "system_health_audit": {
+      "title": "Cloud Integrity Heartbeat",
+      "description": "Verification ping document for Firestore persistence diagnostics",
+      "type": "object",
+      "properties": {
+        "test": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["test", "timestamp", "status"]
+    },
+    "agtOfflineQueue": {
+      "title": "AGT Fiscal Contingency Queue",
+      "description": "Offline contingency queue for delayed AGT invoice transmissions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "invoiceId": { "type": "string" },
+        "documentNumber": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "invoiceId", "documentNumber", "status"]
+    }
+  },
+  "firestore": {
+    "/vehicles/{vehicleId}": {
+      "schema": "vehicles",
+      "description": "Vehicle documents"
+    },
+    "/drivers/{driverId}": {
+      "schema": "drivers",
+      "description": "Driver documents"
+    },
+    "/orders/{orderId}": {
+      "schema": "orders",
+      "description": "Transport orders"
+    },
+    "/invoices/{invoiceId}": {
+      "schema": "invoices",
+      "description": "Invoices"
+    },
+    "/agtInvoices/{agtInvoiceId}": {
+      "schema": "agtInvoices",
+      "description": "Certified AGT electronic invoices"
+    },
+    "/maintenance/{maintenanceId}": {
+      "schema": "maintenance",
+      "description": "Workshop work orders"
+    },
+    "/fuelRecords/{fuelRecordId}": {
+      "schema": "fuelRecords",
+      "description": "Fuel fill records"
+    },
+    "/tires/{tireId}": {
+      "schema": "tires",
+      "description": "Tire wear and maintenance records"
+    },
+    "/checklists/{checklistId}": {
+      "schema": "checklists",
+      "description": "Pre-trip vehicle inspection checklists"
+    },
+    "/attendance/{attendanceId}": {
+      "schema": "attendance",
+      "description": "Driver shift and driving hours attendance records"
+    },
+    "/payrolls/{payrollId}": {
+      "schema": "payrolls",
+      "description": "Driver monthly payroll records"
+    },
+    "/incidents/{incidentId}": {
+      "schema": "incidents",
+      "description": "Operational incidents"
+    },
+    "/clients/{clientId}": {
+      "schema": "clients",
+      "description": "Corporate client registry"
+    },
+    "/employees/{employeeId}": {
+      "schema": "employees",
+      "description": "Collaborators and access accounts"
+    },
+    "/vacations/{vacationId}": {
+      "schema": "vacations",
+      "description": "Employee vacation records"
+    },
+    "/medicalRecords/{medicalRecordId}": {
+      "schema": "medicalRecords",
+      "description": "Employee occupational health records"
+    },
+    "/disciplinaryActions/{disciplinaryActionId}": {
+      "schema": "disciplinaryActions",
+      "description": "Employee disciplinary actions"
+    },
+    "/cashAdvances/{cashAdvanceId}": {
+      "schema": "cashAdvances",
+      "description": "Trip cash advances and expenses"
+    },
+    "/transportDocuments/{transportDocumentId}": {
+      "schema": "transportDocuments",
+      "description": "Official transport documents and delivery proofs"
+    },
+    "/messages/{messageId}": {
+      "schema": "messages",
+      "description": "Internal team messages"
+    },
+    "/directorRules/{ruleId}": {
+      "schema": "directorRules",
+      "description": "Director active operational rules and automation routines"
+    },
+    "/directorAiActions/{actionId}": {
+      "schema": "directorAiActions",
+      "description": "Audit trails of all AI mutations and interventions"
+    },
+    "/routesPricing/{routeId}": {
+      "schema": "routesPricing",
+      "description": "Client contractual routes and freight pricing table"
+    },
+    "/subcontractors/{subcontractorId}": {
+      "schema": "subcontractors",
+      "description": "External subcontractor transport partners"
+    },
+    "/subcontractorPayables/{payableId}": {
+      "schema": "subcontractorPayables",
+      "description": "Back-to-back subcontractor payables"
+    },
+    "/clientPaymentPlans/{planId}": {
+      "schema": "clientPaymentPlans",
+      "description": "Installment payment plans for client receivables"
+    },
+    "/supplierPayables/{payableId}": {
+      "schema": "supplierPayables",
+      "description": "Vendor accounts payable supporting partial settlements"
+    },
+    "/circulationExpenses/{expenseId}": {
+      "schema": "circulationExpenses",
+      "description": "Road circulation expenses and OCR receipts"
+    },
+    "/wmsStore/{sliceId}": {
+      "schema": "wmsStore",
+      "description": "Partitioned WMS & Interdepartmental Procurement state slices"
+    },
+    "/system_config/{configId}": {
+      "schema": "system_config",
+      "description": "Global pricing matrix and operational modality settings"
+    },
+    "/system_tables_catalog/{tableId}": {
+      "schema": "system_tables_catalog",
+      "description": "Dynamic correlated ERP table catalog metadata"
+    },
+    "/system_health_audit/{auditId}": {
+      "schema": "system_health_audit",
+      "description": "Firestore persistence diagnostic ping documents"
+    },
+    "/agtOfflineQueue/{queueId}": {
+      "schema": "agtOfflineQueue",
+      "description": "Pending AGT fiscal contingency submissions"
+    }
+  }
+}

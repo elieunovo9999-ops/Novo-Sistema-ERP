@@ -1,0 +1,198 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #0B0D10;
+    color: #E2E8F0;
+    overflow-x: hidden;
+  }
+
+  /* Mono and Tabular Numbers for all metrics and data */
+  code, kbd, samp, pre, .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-feature-settings: "tnum" 1, "zero" 1;
+  }
+}
+
+/* Precision scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0B0D10;
+}
+::-webkit-scrollbar-thumb {
+  background: #222731;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #323A48;
+}
+
+/* =========================================================================
+   REGRAS OFICIAIS DE IMPRESSÃO A4 (DOCUMENTOS FISCAIS E OPERACIONAIS)
+   Garante que ao imprimir Pró-formas, Faturas AGT, Guias ou Recibos,
+   APENAS o documento em questão seja impresso, ocultando toda a aplicação.
+   ========================================================================= */
+
+/* No ecrã normal da aplicação, o portal de impressão fica 100% oculto */
+#nexxus-print-portal {
+  display: none !important;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm 10mm 10mm 10mm;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Reset completo do fundo e texto para papel A4 */
+  html, body {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+  }
+
+  /* =======================================================================
+     REGRA CARDINAL: Se o portal oficial de impressão estiver preenchido,
+     oculta TODO o contentor #root (toda a app: sidebars, navbars, modais, etc)
+     e exibe APENAS o documento oficial no #nexxus-print-portal!
+     ======================================================================= */
+  body.is-printing-nexxus-portal #root,
+  body:has(#nexxus-print-portal > *) #root {
+    display: none !important;
+  }
+
+  body.is-printing-nexxus-portal #nexxus-print-portal,
+  body:has(#nexxus-print-portal > *) #nexxus-print-portal {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+  }
+
+  #nexxus-print-portal * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #nexxus-print-portal .printable-document,
+  #nexxus-print-portal [id^="official-"],
+  #nexxus-print-portal [id^="printable-"] {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+  }
+
+  #nexxus-print-portal button,
+  #nexxus-print-portal input,
+  #nexxus-print-portal select,
+  #nexxus-print-portal textarea,
+  #nexxus-print-portal .no-print,
+  #nexxus-print-portal [data-no-print="true"] {
+    display: none !important;
+  }
+
+  /* =======================================================================
+     FALLBACK: Para impressões manuais diretas que não passem pelo portal,
+     oculta todos os elementos de navegação, modais escuros e controlos
+     ======================================================================= */
+  header,
+  nav,
+  aside,
+  footer,
+  button,
+  input,
+  select,
+  textarea,
+  .no-print,
+  [data-no-print="true"],
+  .sidebar,
+  .topbar {
+    display: none !important;
+  }
+
+  .fixed.inset-0.bg-black\/80,
+  .fixed.inset-0.bg-black\/60,
+  .fixed.inset-0.bg-black\/70,
+  .fixed.inset-0.bg-black\/50 {
+    background: transparent !important;
+    background-color: transparent !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  #root,
+  .app-layout,
+  main,
+  div {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+
+  .printable-document {
+    position: relative !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+  }
+
+  .avoid-break {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .force-page-break {
+    page-break-before: always !important;
+    break-before: page !important;
+  }
+}
+

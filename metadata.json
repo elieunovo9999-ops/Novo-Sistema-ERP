@@ -1,0 +1,8 @@
+{
+  "name": "Remix NEXXUS — Transportes",
+  "description": "Versão de teste para novos featerus",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,496 @@
+import { ClusterId, ClusterMeta, ModuleDefinition, ModuleId } from '../types';
+
+export const CLUSTERS: Record<ClusterId, ClusterMeta> = {
+  comercial: {
+    id: 'comercial',
+    label: 'Comercial & Cliente',
+    color: '#5B8FBF',
+    badgeBg: 'rgba(91, 143, 191, 0.15)',
+    border: 'rgba(91, 143, 191, 0.4)',
+  },
+  operacao: {
+    id: 'operacao',
+    label: 'Operação & Despacho',
+    color: '#E2711D',
+    badgeBg: 'rgba(226, 113, 29, 0.15)',
+    border: 'rgba(226, 113, 29, 0.4)',
+  },
+  frota: {
+    id: 'frota',
+    label: 'Frota & Manutenção',
+    color: '#6FA37A',
+    badgeBg: 'rgba(111, 163, 122, 0.15)',
+    border: 'rgba(111, 163, 122, 0.4)',
+  },
+  armazem: {
+    id: 'armazem',
+    label: 'Armazém Central & WMS',
+    color: '#06B6D4',
+    badgeBg: 'rgba(6, 182, 212, 0.15)',
+    border: 'rgba(6, 182, 212, 0.4)',
+  },
+  motoristas: {
+    id: 'motoristas',
+    label: 'Motoristas & Segurança',
+    color: '#C2554D',
+    badgeBg: 'rgba(194, 85, 77, 0.15)',
+    border: 'rgba(194, 85, 77, 0.4)',
+  },
+  inteligencia: {
+    id: 'inteligencia',
+    label: 'Inteligência & Analytics',
+    color: '#9B7FC7',
+    badgeBg: 'rgba(155, 127, 199, 0.15)',
+    border: 'rgba(155, 127, 199, 0.4)',
+  },
+  governanca: {
+    id: 'governanca',
+    label: 'Governação & Decisão',
+    color: '#E2711D',
+    badgeBg: 'rgba(226, 113, 29, 0.2)',
+    border: 'rgba(226, 113, 29, 0.6)',
+  },
+};
+
+export const MODULES: ModuleDefinition[] = [
+  {
+    id: 'portal-cliente',
+    cat: 'comercial',
+    name: 'Portal do Cliente',
+    shortName: 'Portal Cliente',
+    desc: 'Espaço onde o cliente acompanha os próprios envios sem precisar de ligar ou escrever para o Comercial.',
+    receives: [
+      { label: 'App do Motorista', to: 'app-motorista', d: 'Estado da entrega em tempo real, para o cliente ver onde está a carga.' },
+      { label: 'Proforma & Facturação', to: 'proforma', d: 'Facturas emitidas e saldo da conta-corrente do cliente.' },
+    ],
+    sends: [
+      { label: 'Comercial', to: 'comercial', d: 'Novos pedidos de transporte submetidos directamente pelo cliente.' },
+    ],
+    processes: [
+      'Track & trace do envio em tempo real',
+      'Histórico de pedidos anteriores',
+      'Consulta de faturas e conta-corrente',
+      'Submissão eletrónica de pedido de recolha',
+    ],
+  },
+  {
+    id: 'comercial',
+    cat: 'comercial',
+    name: 'Comercial — Pedido & Tabela de Preços',
+    shortName: 'Comercial',
+    desc: 'Onde nasce o pedido de transporte: dados do cliente, da carga, e o preço calculado pela tabela certa.',
+    receives: [
+      { label: 'Portal do Cliente', to: 'portal-cliente', d: 'Pedido submetido pelo próprio cliente.' },
+      { label: 'Cliente (directo)', to: null, d: 'Registo ou actualização de dados cadastrais, quando o pedido entra por telefone ou balcão.' },
+    ],
+    sends: [
+      { label: 'Proforma & Facturação', to: 'proforma', d: 'Dados do pedido validado, para gerar o valor a cobrar.' },
+      { label: 'Rotas & Planeamento', to: 'planeamento', d: 'Necessidade de transporte, para entrar na fila de planeamento.' },
+    ],
+    processes: [
+      'Registo e selecção de cliente cadastrado',
+      'Tabela de preços dinâmica por km, tonelagem e tipo de carga',
+      'Criação e simulação do pedido de transporte',
+      'Validação de requisitos especiais de carga',
+    ],
+  },
+  {
+    id: 'proforma',
+    cat: 'comercial',
+    name: 'Proformas & Faturação Fiscal AGT Angola',
+    shortName: 'Proformas & AGT',
+    desc: 'Módulo financeiro e tributário 100% em conformidade com o Decreto Presidencial n.º 71/25 e Decreto Executivo n.º 683/25 da AGT: emissão de FT/FR/NC/ND, transmissão em tempo real via API JSON, QR Code com código de validação, contingência offline, cálculo de IVA angolano e exportação SAF-T AO.',
+    receives: [
+      { label: 'Comercial', to: 'comercial', d: 'Pedido de transporte validado, com corredor rodoviário, tonelagem e cliente.' },
+    ],
+    sends: [
+      { label: 'Core & Director', to: 'core', d: 'Confirmação de pagamento e validação fiscal AGT, elegível para Operação.' },
+      { label: 'Portal do Cliente', to: 'portal-cliente', d: 'Factura certificada com QR Code e conta-corrente em Kwanzas (AOA).' },
+    ],
+    processes: [
+      'Emissão de Facturas Electrónicas certificadas AGT (FT, FR, FA, NC, ND, AF)',
+      'Cálculo automático de IVA (14% Normal, 7% Agrícola, 5% Cesta Básica, 2% Cabinda, Isenções M01-M20)',
+      'Retenções na fonte (6.5% Imposto Industrial e 50%/100% de cativação do IVA)',
+      'Comunicação em tempo real via API JSON com a AGT e geração de QR Code padronizado',
+      'Gestão de contingência offline e sincronização em segundo plano (< 48h)',
+      'Geração e arquivo do SAF-T (AO) 1.01_01 e assinatura encadeada SHA-256',
+    ],
+  },
+  {
+    id: 'planeamento',
+    cat: 'operacao',
+    name: 'Rotas & Planeamento',
+    shortName: 'Planeamento de Rotas',
+    desc: 'Junta um pedido pago a uma viatura e um motorista disponíveis, e desenha o trajecto optimizado.',
+    receives: [
+      { label: 'Comercial', to: 'comercial', d: 'Pedido já elegível para operação.' },
+      { label: 'Frota', to: 'frota', d: 'Lista de viaturas disponíveis, já libertadas pelo checklist.' },
+      { label: 'Checklist do Motorista', to: 'checklist', d: 'Confirmação de que a viatura passou na inspecção do dia.' },
+      { label: 'Motoristas & Compliance', to: 'motoristas', d: 'Lista de motoristas elegíveis, com horas de condução disponíveis.' },
+    ],
+    sends: [
+      { label: 'App do Motorista', to: 'app-motorista', d: 'Carga atribuída, com os dados da recolha e entrega.' },
+    ],
+    processes: [
+      'Cálculo e optimização do itinerário (distância, portagens, ETA)',
+      'Atribuição inteligente viatura + motorista apto',
+      'Sequenciamento de paragens e janelas horárias',
+      'Replaneamento dinâmico em caso de imprevisto',
+    ],
+  },
+  {
+    id: 'app-motorista',
+    cat: 'operacao',
+    name: 'App do Motorista',
+    shortName: 'App Motorista',
+    desc: 'O motorista recebe a carga no telemóvel e vai actualizando o que acontece em rota.',
+    receives: [
+      { label: 'Rotas & Planeamento', to: 'planeamento', d: 'Carga atribuída, com origem, destino e paragens.' },
+      { label: 'GPS & Localização', to: 'gps', d: 'Posição actual da viatura, para contexto da viagem.' },
+    ],
+    sends: [
+      { label: 'Portal do Cliente', to: 'portal-cliente', d: 'Estado da entrega, actualizado a cada etapa.' },
+      { label: 'Ocorrências & Avarias', to: 'ocorrencias', d: 'Reporte de incidente em rota, quando algo corre mal.' },
+      { label: 'GPS & Localização', to: 'gps', d: 'Confirmação de que a viatura está em movimento e em serviço.' },
+    ],
+    processes: [
+      'Recepção digital do manifesto de carga',
+      'Checkpoints: Chegada à recolha, carregado, em trânsito, entrega',
+      'Assinatura digital e Prova Eletrónica de Entrega (POD)',
+      'Abertura direta de reporte de incidente',
+    ],
+  },
+  {
+    id: 'gps',
+    cat: 'operacao',
+    name: 'GPS & Localização',
+    shortName: 'GPS & Telemetria',
+    desc: 'Sabe onde está cada viatura, agora e no histórico do dia com telemetria avançada de velocidade e combustível.',
+    receives: [
+      { label: 'App do Motorista', to: 'app-motorista', d: 'Confirmação de viagem em curso.' },
+      { label: 'Frota', to: 'frota', d: 'Lista de viaturas com dispositivo activo.' },
+    ],
+    sends: [
+      { label: 'App do Motorista', to: 'app-motorista', d: 'Posição para contexto da viagem em curso.' },
+      { label: 'Portal do Cliente', to: 'portal-cliente', d: 'Localização para o tracking visível ao cliente.' },
+      { label: 'Dashboard Executivo', to: 'dashboard', d: 'Mapa da frota em tempo real com alertas de velocidade.' },
+    ],
+    processes: [
+      'Streaming de telemetria em tempo real (lat, lon, km/h, heading)',
+      'Monitorização de ignição (ON / OFF / Ralenti)',
+      'Alertas de excesso de velocidade e geofencing',
+      'Histórico de percursos e auditoria de rota',
+    ],
+  },
+  {
+    id: 'frota',
+    cat: 'frota',
+    name: 'Frota — Registo de Activos',
+    shortName: 'Frota & Activos',
+    desc: 'A ficha de cada viatura: o que é, se está em dia, e se está disponível hoje.',
+    receives: [
+      { label: 'Comercial', to: 'comercial', d: 'Necessidade de viatura por tipo de carga a transportar.' },
+      { label: 'Manutenção', to: 'manutencao', d: 'Actualização de disponibilidade após intervenção.' },
+    ],
+    sends: [
+      { label: 'Rotas & Planeamento', to: 'planeamento', d: 'Viaturas disponíveis para atribuição.' },
+      { label: 'Manutenção', to: 'manutencao', d: 'Activo identificado para intervenção.' },
+      { label: 'Combustível', to: 'combustivel', d: 'Viatura associada a cada abastecimento.' },
+      { label: 'Pneus', to: 'pneus', d: 'Viatura associada a cada pneu.' },
+    ],
+    processes: [
+      'Cadastro técnico da viatura e especificações de carga',
+      'Controlo de inspeção periódica obrigatória (IPO) e apólices',
+      'Gestão de estado operacional (Disponível, Em Rota, Oficina)',
+      'Registo do Custo Total de Propriedade (TCO) por ativo',
+    ],
+  },
+  {
+    id: 'manutencao',
+    cat: 'frota',
+    name: 'CMMS — Manutenção de Pesados & Oficina',
+    shortName: 'CMMS Pesados',
+    desc: 'Sistema CMMS completo para pesados: diagnóstico DTC/SPN, abertura de OT, peças OEM, técnicos mecânicos e quality gate de segurança.',
+    receives: [
+      { label: 'Checklist do Motorista', to: 'checklist', d: 'Item reprovado na inspecção, que abre pedido de manutenção.' },
+      { label: 'Frota', to: 'frota', d: 'Pedido directo de intervenção num activo.' },
+      { label: 'Ocorrências & Avarias', to: 'ocorrencias', d: 'Avaria em curso, a diagnosticar.' },
+      { label: 'Pneus', to: 'pneus', d: 'Necessidade de rodízio ou substituição.' },
+    ],
+    sends: [
+      { label: 'Frota', to: 'frota', d: 'Actualização de disponibilidade da viatura e VOR.' },
+      { label: 'Ocorrências & Avarias', to: 'ocorrencias', d: 'Diagnóstico, para avaliação de impacto pela IA Mestre.' },
+      { label: 'Dashboard Executivo', to: 'dashboard', d: 'Indicadores de manutenção (MTTR, custo médio, peças consumidas).'},
+    ],
+    processes: [
+      'Abertura e triagem de Ordens de Trabalho (OT) Preventivas e Corretivas',
+      'Diagnóstico de avarias pesadas (Códigos DTC / SPN e sistemas pneumáticos)',
+      'Alocação de técnicos mecânicos especializados e cálculo de horas (HH)',
+      'Controlo de peças sobressalentes OEM e aprovação de custos > 200.000 Kz',
+      'Quality Gate obrigatório (pressão 10+ bar, torque 600 Nm) e libertação de VOR',
+    ],
+  },
+  {
+    id: 'armazem',
+    cat: 'armazem',
+    name: 'Armazém Central, Peças & WMS',
+    shortName: 'Armazém & WMS',
+    desc: 'Gestão completa de armazém e peças pesadas OEM: catálogo SKU com localização física, controlo de entradas por faturas de fornecedor, saídas requisitadas com baixa automática para Ordens de Trabalho do CMMS e apropriação no Controle Financeiro (DRE).',
+    receives: [
+      { label: 'Fornecedores / Compras', to: null, d: 'Recebimento de mercadorias, faturas de compra e atualização de Preço Médio Ponderado (PMP).' },
+      { label: 'CMMS Pesados', to: 'manutencao', d: 'Requisições de peças sobressalentes para OTs corretivas e preventivas.' },
+    ],
+    sends: [
+      { label: 'CMMS Pesados', to: 'manutencao', d: 'Alocação imediata de peças à Ordem de Trabalho com recálculo de custo real.' },
+      { label: 'Proformas & Facturação Fiscal AGT', to: 'proforma', d: 'Lançamento de contas a pagar de fornecedores e apropriação contábil no DRE de frota.' },
+      { label: 'Dashboard Executivo', to: 'dashboard', d: 'Indicadores de rotação de inventário, valor imobilizado e alertas de rutura.' },
+    ],
+    processes: [
+      'Gestão de catálogo de peças OEM com localização física (Corredor, Estante, Gaveta)',
+      'Registo de entradas com fatura e cálculo automático de Preço Médio Ponderado (PMP)',
+      'Saídas e requisições com baixa em stock e associação direta à OT do CMMS',
+      'Imputação de despesa ao centro de custos da viatura e reflexo na DRE de fretes',
+      'Auditoria de inventário físico com apuramento de quebras/desvios em Kwanzas',
+      'Alertas preditivos de ponto de encomenda e gestão de fornecedores credenciados',
+    ],
+  },
+  {
+    id: 'checklist',
+    cat: 'frota',
+    name: 'Checklist do Motorista',
+    shortName: 'Checklist Pré-Viagem',
+    desc: 'A inspecção obrigatória antes de sair: se algo falha, a viatura não sai sem passar pela manutenção.',
+    receives: [
+      { label: 'Motoristas & Compliance', to: 'motoristas', d: 'Motorista atribuído à viatura do dia.' },
+      { label: 'Frota', to: 'frota', d: 'Viatura a inspeccionar.' },
+    ],
+    sends: [
+      { label: 'Manutenção', to: 'manutencao', d: 'Abertura automática de pedido, quando um item é reprovado.' },
+      { label: 'Rotas & Planeamento', to: 'planeamento', d: 'Confirmação de que a viatura está liberada para sair.' },
+    ],
+    processes: [
+      'Verificação obrigatória dos 5 itens críticos (pneus, travões, luzes, fluidos, doc)',
+      'Bloqueio automático de despacho se checklist reprovado',
+      'Timestamp e georreferenciação da inspeção',
+      'Encaminhamento imediato para Ordens de Serviço',
+    ],
+  },
+  {
+    id: 'pneus',
+    cat: 'frota',
+    name: 'Pneus — Gestão de Ativos',
+    shortName: 'Pneus',
+    desc: 'Cada pneu tratado como activo próprio com controlo milimétrico de sulco e pressão.',
+    receives: [
+      { label: 'Frota', to: 'frota', d: 'Viatura à qual o pneu está associado.' },
+      { label: 'Checklist do Motorista', to: 'checklist', d: 'Leitura de sulco e pressão feita na inspecção.' },
+    ],
+    sends: [
+      { label: 'Manutenção', to: 'manutencao', d: 'Ordem de rodízio ou substituição.' },
+      { label: 'Dashboard Executivo', to: 'dashboard', d: 'Custo por quilómetro rodado.' },
+    ],
+    processes: [
+      'Inventário individual de pneus com tag RFID/Serial',
+      'Medição de profundidade de sulco (alerta < 2.0 mm)',
+      'Programação de rodízio de eixos e recauchutagem',
+      'Cálculo de rendimento quilométrico (CPK - Custo Por Km)',
+    ],
+  },
+  {
+    id: 'combustivel',
+    cat: 'frota',
+    name: 'Combustível & Posto de Serviço',
+    shortName: 'Combustível & Abastecimento',
+    desc: 'Cada abastecimento registado e cruzado com odómetro e GPS para apurar desvios de consumo.',
+    receives: [
+      { label: 'Frota', to: 'frota', d: 'Viatura associada ao abastecimento.' },
+      { label: 'App do Motorista', to: 'app-motorista', d: 'Quilometragem percorrida na viagem.' },
+    ],
+    sends: [
+      { label: 'Dashboard Executivo', to: 'dashboard', d: 'Custo por km e eficiência de consumo.' },
+    ],
+    processes: [
+      'Registo de abastecimento em posto próprio ou rede externa',
+      'Cálculo de média real (L/100km e km/L)',
+      'Deteção de anomalias por telemetria GPS (quedas de nível anormais)',
+      'Relatório de emissões de carbono (CO2 eq)',
+    ],
+  },
+  {
+    id: 'motoristas',
+    cat: 'motoristas',
+    name: 'Recursos Humanos (RH), Motoristas & Salários',
+    shortName: 'RH & Motoristas',
+    desc: 'Gestão integrada de RH: assiduidade, horas extraordinárias, diárias TIR, processamento salarial e compliance de tacógrafo CE 561/2006.',
+    receives: [
+      { label: 'App do Motorista', to: 'app-motorista', d: 'Registo de jornadas, picagens e tempos em rota.' },
+      { label: 'Videotelemetria', to: 'videotelemetria', d: 'Score de condução segura para bónus salarial.' },
+    ],
+    sends: [
+      { label: 'Rotas & Planeamento', to: 'planeamento', d: 'Lista de motoristas elegíveis e disponíveis hoje.' },
+      { label: 'Core & Director', to: 'core', d: 'Aprovação de horas extras excessivas e fecho de folha.' },
+      { label: 'Dashboard Executivo', to: 'dashboard', d: 'Massa salarial total, custo hora e horas extras.' },
+    ],
+    processes: [
+      'Registo de assiduidade diária e escalas operacionais',
+      'Auditoria de tacógrafo digital (Regulamento CE 561/2006)',
+      'Controlo de banco de horas e cálculo de horas extraordinárias e noturnas',
+      'Cálculo de diárias de alimentação e deslocações internacionais TIR',
+      'Processamento de folha de vencimentos e recibos salariais',
+    ],
+  },
+  {
+    id: 'videotelemetria',
+    cat: 'motoristas',
+    name: 'Videotelemetria & Comportamento',
+    shortName: 'Videotelemetria',
+    desc: 'Sinais de risco em rota — fadiga, distracção, excesso de velocidade — antes de se tornarem acidente.',
+    receives: [
+      { label: 'App do Motorista', to: 'app-motorista', d: 'Contexto da viagem em curso.' },
+      { label: 'GPS & Localização', to: 'gps', d: 'Dados de rota associados ao evento.' },
+    ],
+    sends: [
+      { label: 'Motoristas & Compliance', to: 'motoristas', d: 'Score de condução do motorista.' },
+      { label: 'Ocorrências & Avarias', to: 'ocorrencias', d: 'Evento crítico, quando exige atenção imediata.' },
+      { label: 'Dashboard Executivo', to: 'dashboard', d: 'Indicadores de segurança da frota.' },
+    ],
+    processes: [
+      'IA de bordo: Deteção de sonolência e distração ao telemóvel',
+      'Registo de eventos inerciais (travagens bruscas, guinadas)',
+      'Ranking de condução defensiva (Safety Score 0-100)',
+      'Envio imediato de alertas para central operacional',
+    ],
+  },
+  {
+    id: 'ocorrencias',
+    cat: 'inteligencia',
+    name: 'Ocorrências & Avarias',
+    shortName: 'Ocorrências & Incidentes',
+    desc: 'O ponto de entrada de qualquer evento que exija coordenação entre sectores com IA de apoio.',
+    receives: [
+      { label: 'Manutenção', to: 'manutencao', d: 'Avaria detectada, a investigar.' },
+      { label: 'Videotelemetria', to: 'videotelemetria', d: 'Evento crítico de condução.' },
+      { label: 'App do Motorista', to: 'app-motorista', d: 'Incidente reportado directamente pelo motorista.' },
+    ],
+    sends: [
+      { label: 'Dashboard Executivo', to: 'dashboard', d: 'Evento para investigação e proposta de resolução.' },
+      { label: 'Core & Director', to: 'core', d: 'Pedido de execução, depois da decisão humana.' },
+    ],
+    processes: [
+      'Triagem centralizada de alertas mecânicos e operacionais',
+      'Motor de IA gerador de plano de contingência',
+      'Submissão para aprovação humana (Diretor Operacional)',
+      'Acompanhamento do desfecho e registo de lições aprendidas',
+    ],
+  },
+  {
+    id: 'dashboard',
+    cat: 'inteligencia',
+    name: 'Dashboard Executivo (IA Mestre)',
+    shortName: 'Dashboard Executivo',
+    desc: 'A visão consolidada de tudo — KPIs cruzados que o Director vê antes de tomar decisões estratégicas.',
+    receives: [
+      { label: 'Todos os módulos operacionais', to: null, d: 'Agregação de indicadores de cada módulo do sistema.' },
+    ],
+    sends: [
+      { label: 'Core & Director', to: 'core', d: 'Visão consolidada, para apoiar a decisão humana.' },
+    ],
+    processes: [
+      'KPIs de eficiência (MTTR, Custo/km, Taxa de Ocupação)',
+      'Controlo de margem líquida por frete vs consumo apurado',
+      'Painel de alertas críticos em tempo real',
+      'Previsão de receitas e disponibilidades futuras',
+    ],
+  },
+  {
+    id: 'director-ai',
+    cat: 'governanca',
+    name: 'Orquestrador Soberano de IA (Director AI)',
+    shortName: 'Orquestrador IA',
+    desc: 'Motor autônomo com acesso de leitura e escrita a 100% das tabelas, intervenção direta sob autoridade do Diretor e execução contínua de diretrizes operacionais.',
+    receives: [
+      { label: 'Todos os 15 Módulos e Tabelas', to: null, d: 'Telemetria, ordens, faturas, escalas e chats em tempo real.' },
+    ],
+    sends: [
+      { label: 'Oficina CMMS & Frota', to: 'manutencao', d: 'Abertura imediata de OTs e bloqueios preventivos de viaturas.' },
+      { label: 'Recursos Humanos & Motoristas', to: 'motoristas', d: 'Imposição de repouso obrigatório de 11h e gestão de assiduidade.' },
+      { label: 'Rede de Rádio & Mensagens', to: null, d: 'Disparo de comunicados executivos oficiais nos canais de operação.' },
+    ],
+    processes: [
+      'Execução contínua de diretrizes operacionais permanentes cadastradas pelo Diretor',
+      'Intervenção direta e imobilização de viaturas com falhas críticas',
+      'Comandos estruturados de coordenação e auditoria em tempo real',
+      'Registo estrito de cada mutação com mecanismo de Rollback de 1 clique',
+    ],
+  },
+];
+
+export const GOVERNANCE_NODE: ModuleDefinition = {
+  id: 'core',
+  cat: 'governanca',
+  name: 'Core & Director — Governação',
+  shortName: 'Core & Director',
+  desc: 'Execução determinística e decisão humana soberana — camada de governação que aprova ações críticas no ecossistema.',
+  receives: [
+    { label: 'Proforma & Facturação', to: 'proforma', d: 'Confirmação de pagamento libertando pedido para operação.' },
+    { label: 'Motoristas & Compliance', to: 'motoristas', d: 'Bloqueio automático por excedente de horas de condução.' },
+    { label: 'Ocorrências & Avarias', to: 'ocorrencias', d: 'Pedidos de substituição de viatura ou desvio emergencial.' },
+    { label: 'Dashboard Executivo', to: 'dashboard', d: 'Visão agregada consolidada para tomadas de decisão de alto nível.' },
+  ],
+  sends: [
+    { label: 'Rotas & Planeamento', to: 'planeamento', d: 'Autorização formal para arranque de viagem com exceções.' },
+    { label: 'Manutenção', to: 'manutencao', d: 'Aprovação de orçamentos de reparação acima do teto pré-aprovado.' },
+  ],
+  processes: [
+    'Aprovação soberana de decisões com impacto financeiro ou contratual',
+    'Libertação manual de restrições operacionais sob termo de responsabilidade',
+    'Auditoria de registos imutáveis do sistema',
+    'Definição de políticas globais de frete e conformidade',
+  ],
+};
+
+/* ---------------- DIAGRAM LAYOUT DEFINITIONS ---------------- */
+export const DIAGRAM_ROW1: (ModuleId | 'core')[] = [
+  'portal-cliente',
+  'comercial',
+  'proforma',
+  'planeamento',
+  'app-motorista',
+  'ocorrencias',
+  'dashboard',
+  'core',
+];
+
+export const DIAGRAM_ROW2: (ModuleId | 'core')[] = [
+  'frota',
+  'manutencao',
+  'armazem',
+  'checklist',
+  'pneus',
+  'combustivel',
+  'motoristas',
+  'videotelemetria',
+  'gps',
+];
+
+export const DIAGRAM_EDGES: [ModuleId | 'core', ModuleId | 'core'][] = [
+  ['portal-cliente', 'comercial'],
+  ['comercial', 'proforma'],
+  ['proforma', 'planeamento'],
+  ['planeamento', 'app-motorista'],
+  ['app-motorista', 'ocorrencias'],
+  ['ocorrencias', 'dashboard'],
+  ['dashboard', 'core'],
+  ['manutencao', 'frota'],
+  ['armazem', 'manutencao'],
+  ['armazem', 'proforma'],
+  ['armazem', 'dashboard'],
+  ['videotelemetria', 'motoristas'],
+  ['frota', 'planeamento'],
+  ['checklist', 'planeamento'],
+  ['pneus', 'dashboard'],
+  ['combustivel', 'dashboard'],
+  ['motoristas', 'core'],
+  ['videotelemetria', 'ocorrencias'],
+  ['gps', 'app-motorista'],
+];

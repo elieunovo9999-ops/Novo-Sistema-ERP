@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B131B"/>
+      <stop offset="100%" stop-color="#142332"/>
+    </linearGradient>
+    <linearGradient id="primaryGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E2711D"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- Outer Rounded Container -->
+  <rect width="512" height="512" rx="108" fill="url(#bgGrad)"/>
+  <rect x="16" y="16" width="480" height="480" rx="92" fill="none" stroke="#26384A" stroke-width="6"/>
+
+  <!-- Radar / Fleet Navigation Rings -->
+  <circle cx="256" cy="256" r="170" fill="none" stroke="#1E2F3F" stroke-width="3" stroke-dasharray="8 8"/>
+  <circle cx="256" cy="256" r="110" fill="none" stroke="#1E2F3F" stroke-width="2"/>
+
+  <!-- Central Emblem: Geometric Nexus Hexagon -->
+  <polygon points="256,96 390,174 390,328 256,406 122,328 122,174" fill="none" stroke="url(#primaryGrad)" stroke-width="14" stroke-linejoin="round"/>
+  
+  <!-- Stylized Heavy Transport "N" -->
+  <path d="M190 340 L190 172 L322 340 L322 172" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Fleet Pulse Indicators -->
+  <circle cx="256" cy="96" r="14" fill="#10B981"/>
+  <circle cx="390" cy="328" r="14" fill="#F59E0B"/>
+  <circle cx="122" cy="328" r="14" fill="#3B82F6"/>
+  <circle cx="256" cy="406" r="10" fill="#10B981"/>
+</svg>

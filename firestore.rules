@@ -1,0 +1,545 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidWmsSlice(data, sliceId) {
+      return sliceId in ['foundation', 'inbound', 'outbound', 'procurement'] &&
+        data is map &&
+        data.keys().hasAll(['slice', 'version', 'updatedAt', 'updatedByUid', 'payload']) &&
+        data.keys().hasOnly(['slice', 'version', 'updatedAt', 'updatedByUid', 'payload']) &&
+        data.slice is string &&
+        data.slice == sliceId &&
+        data.version is int &&
+        data.version == 1 &&
+        data.updatedAt is string &&
+        data.updatedAt.size() >= 10 &&
+        data.updatedAt.size() <= 64 &&
+        data.updatedByUid is string &&
+        data.updatedByUid == request.auth.uid &&
+        data.payload is map;
+    }
+
+    function isValidIdentifiedDoc(data, docId) {
+      return data is map &&
+        data.keys().size() >= 1 &&
+        data.keys().size() <= 120 &&
+        (!('id' in data) || (data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id == docId));
+    }
+
+    function isValidVehicle(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'plate', 'model', 'status']) &&
+        data.plate is string && data.plate.size() <= 32 &&
+        data.model is string && data.model.size() <= 120 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidDriver(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'name', 'status']) &&
+        data.name is string && data.name.size() <= 120 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidOrder(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'clientName', 'status']) &&
+        data.clientName is string && data.clientName.size() <= 160 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidInvoice(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'invoiceNumber', 'status']) &&
+        data.invoiceNumber is string && data.invoiceNumber.size() <= 80 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidAgtInvoice(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'documentNumber', 'documentType', 'submissionStatus']) &&
+        data.documentNumber is string && data.documentNumber.size() <= 80 &&
+        data.documentType is string && data.documentType.size() <= 16 &&
+        data.submissionStatus is string && data.submissionStatus.size() <= 40;
+    }
+
+    function isValidMaintenance(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'vehicleId', 'status']) &&
+        data.vehicleId is string && data.vehicleId.size() <= 128 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidFuelRecord(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'vehicleId', 'liters', 'totalCost']) &&
+        data.vehicleId is string && data.vehicleId.size() <= 128 &&
+        data.liters is number &&
+        data.totalCost is number;
+    }
+
+    function isValidTire(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'vehicleId', 'position', 'status']) &&
+        data.vehicleId is string && data.vehicleId.size() <= 128 &&
+        data.position is string && data.position.size() <= 40 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidChecklist(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'vehicleId', 'driverId', 'approved']) &&
+        data.vehicleId is string && data.vehicleId.size() <= 128 &&
+        data.driverId is string && data.driverId.size() <= 128 &&
+        data.approved is bool;
+    }
+
+    function isValidAttendance(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'driverId', 'date', 'status']) &&
+        data.driverId is string && data.driverId.size() <= 128 &&
+        data.date is string && data.date.size() <= 32 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidPayroll(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'driverId', 'month', 'status']) &&
+        data.driverId is string && data.driverId.size() <= 128 &&
+        data.month is string && data.month.size() <= 32 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidIncident(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'type', 'severity', 'status']) &&
+        data.type is string && data.type.size() <= 64 &&
+        data.severity is string && data.severity.size() <= 32 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidClient(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'name', 'taxId', 'status']) &&
+        data.name is string && data.name.size() <= 160 &&
+        data.taxId is string && data.taxId.size() <= 40 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidEmployee(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'employeeNumber', 'name', 'role']) &&
+        data.employeeNumber is string && data.employeeNumber.size() <= 40 &&
+        data.name is string && data.name.size() <= 120 &&
+        data.role is string && data.role.size() <= 40;
+    }
+
+    function isValidVacation(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'employeeId', 'status']) &&
+        data.employeeId is string && data.employeeId.size() <= 128 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidMedicalRecord(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'employeeId', 'fitnessStatus', 'examDate']) &&
+        data.employeeId is string && data.employeeId.size() <= 128 &&
+        data.fitnessStatus is string && data.fitnessStatus.size() <= 40 &&
+        data.examDate is string && data.examDate.size() <= 32;
+    }
+
+    function isValidDisciplinaryAction(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'employeeId', 'measureType', 'status']) &&
+        data.employeeId is string && data.employeeId.size() <= 128 &&
+        data.measureType is string && data.measureType.size() <= 64 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidCashAdvance(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'orderId', 'status']) &&
+        data.orderId is string && data.orderId.size() <= 128 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidTransportDocument(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'orderId', 'type', 'docNumber']) &&
+        data.orderId is string && data.orderId.size() <= 128 &&
+        data.type is string && data.type.size() <= 40 &&
+        data.docNumber is string && data.docNumber.size() <= 80;
+    }
+
+    function isValidMessage(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'senderId', 'senderName', 'content', 'createdAt']) &&
+        data.senderId is string && data.senderId.size() <= 128 &&
+        data.senderName is string && data.senderName.size() <= 120 &&
+        data.content is string && data.content.size() <= 4000 &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidDirectorRule(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'title', 'promptRule', 'isActive', 'createdAt']) &&
+        data.title is string && data.title.size() <= 200 &&
+        data.promptRule is string && data.promptRule.size() <= 4000 &&
+        data.isActive is bool &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidDirectorAiAction(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'timestamp', 'actionType', 'summary', 'status']) &&
+        data.timestamp is string && data.timestamp.size() <= 64 &&
+        data.actionType is string && data.actionType.size() <= 80 &&
+        data.summary is string && data.summary.size() <= 2000 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidRoutePricing(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'routeCode', 'originCity', 'destinationCity']) &&
+        data.routeCode is string && data.routeCode.size() <= 40 &&
+        data.originCity is string && data.originCity.size() <= 120 &&
+        data.destinationCity is string && data.destinationCity.size() <= 120;
+    }
+
+    function isValidSubcontractor(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'code', 'name', 'taxId']) &&
+        data.code is string && data.code.size() <= 40 &&
+        data.name is string && data.name.size() <= 160 &&
+        data.taxId is string && data.taxId.size() <= 40;
+    }
+
+    function isValidSubcontractorPayable(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'referenceCode', 'subcontractorId', 'status']) &&
+        data.referenceCode is string && data.referenceCode.size() <= 64 &&
+        data.subcontractorId is string && data.subcontractorId.size() <= 128 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidClientPaymentPlan(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'clientId', 'totalDebtAoa', 'status']) &&
+        data.clientId is string && data.clientId.size() <= 128 &&
+        data.totalDebtAoa is number &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidSupplierPayable(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'payableNumber', 'supplierName', 'status']) &&
+        data.payableNumber is string && data.payableNumber.size() <= 64 &&
+        data.supplierName is string && data.supplierName.size() <= 160 &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidCirculationExpense(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'expenseNumber', 'category', 'vehicleId', 'amountAoa', 'status']) &&
+        data.expenseNumber is string && data.expenseNumber.size() <= 64 &&
+        data.category is string && data.category.size() <= 64 &&
+        data.vehicleId is string && data.vehicleId.size() <= 128 &&
+        data.amountAoa is number &&
+        data.status is string && data.status.size() <= 40;
+    }
+
+    function isValidSystemConfig(data) {
+      return data is map &&
+        data.keys().size() >= 1 &&
+        data.keys().size() <= 40 &&
+        (!('lastUpdated' in data) || (data.lastUpdated is string && data.lastUpdated.size() <= 64));
+    }
+
+    function isValidCatalogEntry(data) {
+      return data is map &&
+        data.keys().hasAll(['table_name']) &&
+        data.keys().size() <= 30 &&
+        data.table_name is string && data.table_name.size() <= 160;
+    }
+
+    function isValidHealthAudit(data) {
+      return data is map &&
+        data.keys().hasAll(['test', 'timestamp', 'status']) &&
+        data.keys().hasOnly(['test', 'timestamp', 'author', 'status']) &&
+        data.test is string && data.test.size() <= 64 &&
+        data.timestamp is string && data.timestamp.size() <= 64 &&
+        data.status is string && data.status.size() <= 32;
+    }
+
+    function isValidAgtQueueItem(data, docId) {
+      return isValidIdentifiedDoc(data, docId) &&
+        data.keys().hasAll(['id', 'invoiceId', 'documentNumber', 'status']) &&
+        data.invoiceId is string && data.invoiceId.size() <= 128 &&
+        data.documentNumber is string && data.documentNumber.size() <= 80 &&
+        data.status is string && data.status.size() <= 32;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid;
+      allow list, write: if false;
+    }
+
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
+    match /wmsStore/{sliceId} {
+      allow get: if isSignedIn() && isValidId(sliceId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(sliceId) && isValidWmsSlice(incoming(), sliceId);
+      allow delete: if isAdmin() && isValidId(sliceId);
+    }
+
+    match /vehicles/{vehicleId} {
+      allow get: if isSignedIn() && isValidId(vehicleId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(vehicleId) && isValidVehicle(incoming(), vehicleId);
+      allow delete: if isAdmin() && isValidId(vehicleId);
+    }
+
+    match /drivers/{driverId} {
+      allow get: if isSignedIn() && isValidId(driverId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(driverId) && isValidDriver(incoming(), driverId);
+      allow delete: if isAdmin() && isValidId(driverId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming(), orderId);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /invoices/{invoiceId} {
+      allow get: if isSignedIn() && isValidId(invoiceId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(invoiceId) && isValidInvoice(incoming(), invoiceId);
+      allow delete: if isAdmin() && isValidId(invoiceId);
+    }
+
+    match /agtInvoices/{agtInvoiceId} {
+      allow get: if isSignedIn() && isValidId(agtInvoiceId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(agtInvoiceId) && isValidAgtInvoice(incoming(), agtInvoiceId);
+      allow delete: if isAdmin() && isValidId(agtInvoiceId);
+    }
+
+    match /maintenance/{maintenanceId} {
+      allow get: if isSignedIn() && isValidId(maintenanceId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(maintenanceId) && isValidMaintenance(incoming(), maintenanceId);
+      allow delete: if isAdmin() && isValidId(maintenanceId);
+    }
+
+    match /fuelRecords/{fuelRecordId} {
+      allow get: if isSignedIn() && isValidId(fuelRecordId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(fuelRecordId) && isValidFuelRecord(incoming(), fuelRecordId);
+      allow delete: if isAdmin() && isValidId(fuelRecordId);
+    }
+
+    match /tires/{tireId} {
+      allow get: if isSignedIn() && isValidId(tireId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(tireId) && isValidTire(incoming(), tireId);
+      allow delete: if isAdmin() && isValidId(tireId);
+    }
+
+    match /checklists/{checklistId} {
+      allow get: if isSignedIn() && isValidId(checklistId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(checklistId) && isValidChecklist(incoming(), checklistId);
+      allow delete: if isAdmin() && isValidId(checklistId);
+    }
+
+    match /attendance/{attendanceId} {
+      allow get: if isSignedIn() && isValidId(attendanceId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(attendanceId) && isValidAttendance(incoming(), attendanceId);
+      allow delete: if isAdmin() && isValidId(attendanceId);
+    }
+
+    match /payrolls/{payrollId} {
+      allow get: if isSignedIn() && isValidId(payrollId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(payrollId) && isValidPayroll(incoming(), payrollId);
+      allow delete: if isAdmin() && isValidId(payrollId);
+    }
+
+    match /incidents/{incidentId} {
+      allow get: if isSignedIn() && isValidId(incidentId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(incidentId) && isValidIncident(incoming(), incidentId);
+      allow delete: if isAdmin() && isValidId(incidentId);
+    }
+
+    match /clients/{clientId} {
+      allow get: if isSignedIn() && isValidId(clientId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(clientId) && isValidClient(incoming(), clientId);
+      allow delete: if isAdmin() && isValidId(clientId);
+    }
+
+    match /employees/{employeeId} {
+      allow get: if isSignedIn() && isValidId(employeeId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(employeeId) && isValidEmployee(incoming(), employeeId);
+      allow delete: if isAdmin() && isValidId(employeeId);
+    }
+
+    match /vacations/{vacationId} {
+      allow get: if isSignedIn() && isValidId(vacationId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(vacationId) && isValidVacation(incoming(), vacationId);
+      allow delete: if isAdmin() && isValidId(vacationId);
+    }
+
+    match /medicalRecords/{medicalRecordId} {
+      allow get: if isSignedIn() && isValidId(medicalRecordId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(medicalRecordId) && isValidMedicalRecord(incoming(), medicalRecordId);
+      allow delete: if isAdmin() && isValidId(medicalRecordId);
+    }
+
+    match /disciplinaryActions/{disciplinaryActionId} {
+      allow get: if isSignedIn() && isValidId(disciplinaryActionId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(disciplinaryActionId) && isValidDisciplinaryAction(incoming(), disciplinaryActionId);
+      allow delete: if isAdmin() && isValidId(disciplinaryActionId);
+    }
+
+    match /cashAdvances/{cashAdvanceId} {
+      allow get: if isSignedIn() && isValidId(cashAdvanceId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(cashAdvanceId) && isValidCashAdvance(incoming(), cashAdvanceId);
+      allow delete: if isAdmin() && isValidId(cashAdvanceId);
+    }
+
+    match /transportDocuments/{transportDocumentId} {
+      allow get: if isSignedIn() && isValidId(transportDocumentId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(transportDocumentId) && isValidTransportDocument(incoming(), transportDocumentId);
+      allow delete: if isAdmin() && isValidId(transportDocumentId);
+    }
+
+    match /messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(messageId) && isValidMessage(incoming(), messageId);
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    match /directorRules/{ruleId} {
+      allow get: if isSignedIn() && isValidId(ruleId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(ruleId) && isValidDirectorRule(incoming(), ruleId);
+      allow delete: if isAdmin() && isValidId(ruleId);
+    }
+
+    match /directorAiActions/{actionId} {
+      allow get: if isSignedIn() && isValidId(actionId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(actionId) && isValidDirectorAiAction(incoming(), actionId);
+      allow delete: if isAdmin() && isValidId(actionId);
+    }
+
+    match /routesPricing/{routeId} {
+      allow get: if isSignedIn() && isValidId(routeId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(routeId) && isValidRoutePricing(incoming(), routeId);
+      allow delete: if isSignedIn() && isValidId(routeId);
+    }
+
+    match /subcontractors/{subcontractorId} {
+      allow get: if isSignedIn() && isValidId(subcontractorId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(subcontractorId) && isValidSubcontractor(incoming(), subcontractorId);
+      allow delete: if isAdmin() && isValidId(subcontractorId);
+    }
+
+    match /subcontractorPayables/{payableId} {
+      allow get: if isSignedIn() && isValidId(payableId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(payableId) && isValidSubcontractorPayable(incoming(), payableId);
+      allow delete: if isAdmin() && isValidId(payableId);
+    }
+
+    match /clientPaymentPlans/{planId} {
+      allow get: if isSignedIn() && isValidId(planId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(planId) && isValidClientPaymentPlan(incoming(), planId);
+      allow delete: if isAdmin() && isValidId(planId);
+    }
+
+    match /supplierPayables/{payableId} {
+      allow get: if isSignedIn() && isValidId(payableId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(payableId) && isValidSupplierPayable(incoming(), payableId);
+      allow delete: if isAdmin() && isValidId(payableId);
+    }
+
+    match /circulationExpenses/{expenseId} {
+      allow get: if isSignedIn() && isValidId(expenseId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(expenseId) && isValidCirculationExpense(incoming(), expenseId);
+      allow delete: if isSignedIn() && isValidId(expenseId);
+    }
+
+    match /system_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(configId) && isValidSystemConfig(incoming());
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    match /system_tables_catalog/{tableId} {
+      allow get: if isSignedIn() && isValidId(tableId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(tableId) && isValidCatalogEntry(incoming());
+      allow delete: if isAdmin() && isValidId(tableId);
+    }
+
+    match /system_health_audit/{auditId} {
+      allow get: if isSignedIn() && isValidId(auditId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(auditId) && isValidHealthAudit(incoming());
+      allow delete: if isAdmin() && isValidId(auditId);
+    }
+
+    match /agtOfflineQueue/{queueId} {
+      allow get: if isSignedIn() && isValidId(queueId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(queueId) && isValidAgtQueueItem(incoming(), queueId);
+      allow delete: if isAdmin() && isValidId(queueId);
+    }
+  }
+}
